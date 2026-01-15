@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Working Smart ChatBot</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+        }
+
+        .chat-container {
+            width: 100%;
+            max-width: 800px;
+            height: 90vh;
+            max-height: 700px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.15);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .chat-header h1 {
+            font-size: 1.4rem;
+            font-weight: 600;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: #f8f9ff;
+            scroll-behavior: smooth;
+        }
+
+        .message {
+            margin-bottom: 20px;
+            display: flex;
+            animation: slideIn 0.4s ease-out;
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message.bot {
+            justify-content: flex-start;
+        }
+
+        .message-content {
+            max-width: 75%;
+            padding: 15px 20px;
+            border-radius: 20px;
+            position: relative;
+            word-wrap: break-word;
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            border-bottom-right-radius: 5px;
+            box-shadow: 0 5px 15px rgba(79, 172, 254, 0.4);
+        }
+
+        .message.bot .message-content {
+            background: white;
+            color: #333;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.1);
+            border-bottom-left-radius: 5px;
+        }
+
+        .message-time {
+            font-size: 0.7rem;
+            opacity: 0.8;
+            margin-top: 5px;
+            font-weight: 500;
+        }
+
+        .typing {
+            display: none;
+            justify-content: flex-start;
+            padding: 15px 20px;
+            margin-bottom: 20px;
+        }
+
+        .typing-dots {
+            display: flex;
+            gap: 4px;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #666;
+            animation: typingAnim 1.4s infinite ease-in-out;
+        }
+
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typingAnim {
+            0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+            30% { transform: translateY(-10px); opacity: 1; }
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .chat-input {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .input-container {
+            display: flex;
+            gap: 12px;
+            align-items: flex-end;
+        }
+
+        #messageInput {
+            flex: 1;
+            padding: 15px 20px;
+            border: 2px solid #e2e8f0;
+            border-radius: 25px;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s ease;
+            resize: none;
+            min-height: 22px;
+            max-height: 120px;
+            font-family: inherit;
+        }
+
+        #messageInput:focus {
+            border-color: #4facfe;
+            box-shadow: 0 0 0 3px rgba(79, 172, 254, 0.1);
+        }
+
+        #sendBtn {
+            width: 55px;
+            height: 55px;
+            border: none;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            font-size: 1.3rem;
+            flex-shrink: 0;
+        }
+
+        #sendBtn:hover:not(:disabled) {
+            transform: scale(1.08);
+            box-shadow: 0 8px 25px rgba(79, 172, 254, 0.4);
+        }
+
+        #sendBtn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .chat-messages::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .chat-messages::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 10px;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        @media (max-width: 768px) {
+            .chat-container {
+                height: 95vh;
+                border-radius: 15px;
+            }
+            .message-content {
+                max-width: 90%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">
+            <h1>🤖 Smart ChatBot</h1>
+        </div>
+        
+        <div class="chat-messages" id="chatMessages">
+            <div class="message bot">
+                <div class="message-content">
+                    Hello! I'm your smart assistant. Try: "time", "5+3", "weather", "joke", "help" 😊
+                    <div class="message-time">Just now</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="typing" id="typingIndicator">
+            <div class="typing-dots">
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+            </div>
+        </div>
+
+        <div class="chat-input">
+            <div class="input-container">
+                <textarea id="messageInput" placeholder="Type a message..." rows="1"></textarea>
+                <button id="sendBtn" title="Send message">➤</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Wait for DOM to load
+        document.addEventListener('DOMContentLoaded', function() {
+            const chatMessages = document.getElementById('chatMessages');
+            const messageInput = document.getElementById('messageInput');
+            const sendBtn = document.getElementById('sendBtn');
+            const typingIndicator = document.getElementById('typingIndicator');
+
+            // Auto-resize textarea
+            messageInput.addEventListener('input', function() {
+                this.style.height = 'auto';
+                this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+            });
+
+            // Enter key to send (Shift+Enter for new line)
+            messageInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+
+            // Send button click - FIXED!
+            sendBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                sendMessage();
+            });
+
+            function sendMessage() {
+                const text = messageInput.value.trim();
+                if (text === '') return;
+
+                // Add user message
+                addMessage(text, 'user');
+                
+                // Clear input and reset height
+                messageInput.value = '';
+                messageInput.style.height = '22px';
+
+                // Show typing indicator
+                typingIndicator.style.display = 'flex';
+                sendBtn.disabled = true;
+
+                // Simulate bot response delay
+                setTimeout(() => {
+                    typingIndicator.style.display = 'none';
+                    sendBtn.disabled = false;
+                    const response = getBotResponse(text.toLowerCase());
+                    addMessage(response, 'bot');
+                }, 1500);
+            }
+
+            function addMessage(text, sender) {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `message ${sender}`;
+                
+                const time = new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+                
+                messageDiv.innerHTML = `
+                    <div class="message-content">
+                        ${text.replace(/</g, '&lt;').replace(/>/g, '&gt;')}
+                        <div class="message-time">${time}</div>
+                    </div>
+                `;
+                
+                chatMessages.appendChild(messageDiv);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+
+            function getBotResponse(input) {
+                const now = new Date();
+                const hour = now.getHours();
+
+                // Time
+                if (input.includes('time') || input.includes('clock')) {
+                    return `Current time: ${now.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', second: '2-digit'})}`;
+                }
+
+                // Date
+                if (input.includes('date') || input.includes('today')) {
+                    return `Today: ${now.toLocaleDateString('en-IN', {weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'})}`;
+                }
+
+                // Math - FIXED REGEX
+                const mathMatch = input.match(/(\d+(?:\.\d+)?)\s*([+*/-])\s*(\d+(?:\.\d+)?)/);
+                if (mathMatch) {
+                    const [, num1, op, num2] = mathMatch;
+                    const n1 = parseFloat(num1);
+                    const n2 = parseFloat(num2);
+                    let result;
+                    
+                    switch(op) {
+                        case '+': result = n1 + n2; break;
+                        case '-': result = n1 - n2; break;
+                        case '*': result = n1 * n2; break;
+                        case '/': result = n2 !== 0 ? n1 / n2 : 'Error: Division by zero'; break;
+                    }
+                    return `${n1} ${op} ${n2} = ${result}`;
+                }
+
+                // Weather
+                if (input.includes('weather') || input.includes('temp')) {
+                    return `🌤️ Madurai: 28°C, partly cloudy, feels great!`;
+                }
+
+                // Jokes
+                if (input.includes('joke') || input.includes('funny')) {
+                    const jokes = [
+                        "Why don't programmers like nature? It has too many bugs! 🐛",
+                        "Why did the computer go to therapy? Too many bytes! 💻",
+                        "Parallel lines have so much in common. It's a shame they'll never meet! 📏"
+                    ];
+                    return jokes[Math.floor(Math.random() * jokes.length)];
+                }
+
+                // Help
+                if (input.includes('help') || input.includes('commands')) {
+                    return `Try these:
+• "what time"
+• "today's date" 
+• "25 + 17" or "10 * 5"
+• "weather"
+• "joke"
+• "help"`;
+                }
+
+                // Age
+                const ageMatch = input.match(/age\s+(\d{4})/i);
+                if (ageMatch) {
+                    const year = parseInt(ageMatch[1]);
+                    const age = now.getFullYear() - year;
+                    return `Born in ${year}? You're ${age} years old! 🎂`;
+                }
+
+                // Greetings
+                if (input.includes('hello') || input.includes('hi') || input.includes('hey')) {
+                    const greet = hour < 12 ? 'Morning' : hour < 17 ? 'Afternoon' : 'Evening';
+                    return `Good ${greet}! How can I help you? 😊`;
+                }
+
+                // Default
+                const replies = [
+                    "That's interesting! Tell me more?",
+                    "I see! Need help with anything?",
+                    "Cool! What else?",
+                    "Got it! Anything specific?",
+                    "Nice! What's next?"
+                ];
+                return replies[Math.floor(Math.random() * replies.length)];
+            }
+
+            // Focus input on load
+            messageInput.focus();
+        });
+    </script>
+</body>
+</html>
